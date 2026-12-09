@@ -144,11 +144,21 @@
 
 <footer>
   <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-  <div>Seus arquivos são processados no seu próprio navegador e não são enviados a nenhum servidor.</div>
+  <div>Seus arquivos são processados no seu próprio navegador e não são enviados a nenhum servidor.<br><span id="ver" style="opacity:.8">Versão 1.0.0</span></div>
 </footer>
 
-<script src="lib/jszip.min.js"></script>
-<script src="core.js"></script>
+<script>
+// Carrega version.json, mostra a versao no rodape e usa o numero para evitar cache dos scripts.
+(async () => {
+  let v = { version: '1.0.0', date: '', commit: '' };
+  try { v = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); } catch (e) {}
+  const el = document.getElementById('ver');
+  if (el) el.textContent = 'Versão ' + v.version + (v.date ? ' · atualizada em ' + v.date : '');
+  const load = src => new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src + '?v=' + encodeURIComponent(v.version) + '-' + (v.commit || ''); s.onload = ok; s.onerror = () => fail(new Error('Falha ao carregar ' + src)); document.head.appendChild(s); });
+  try { await load('lib/jszip.min.js'); await load('core.js'); window.__ready = true; document.dispatchEvent(new Event('app-ready')); }
+  catch (e) { document.getElementById('log').innerHTML = '<div class="item err"><div><b>Erro</b>' + e.message + '</div></div>'; }
+})();
+</script>
 <script>
 const $ = id => document.getElementById(id);
 let xlsx = null, words = [];
