@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Importar Word para Excel - Curva de Saturação de TCs</title>
+<style>
+  :root { --ink:#1d2433; --muted:#5b6475; --line:#d9dde5; --accent:#c4501b; --bg:#f6f7f9; --ok:#1c7c45; --err:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .step { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
+  .step h2 { font-size:1rem; margin:0 0 10px; display:flex; gap:10px; align-items:center; }
+  .num { background:var(--accent); color:#fff; width:26px; height:26px; border-radius:50%; display:inline-grid; place-items:center; font-size:.85rem; flex:none; }
+  .drop { border:2px dashed var(--line); border-radius:8px; padding:20px; text-align:center; color:var(--muted); cursor:pointer; transition:.15s; }
+  .drop:hover, .drop.over { border-color:var(--accent); background:#fff6f1; color:var(--ink); }
+  .drop strong { color:var(--ink); }
+  .files { margin:10px 0 0; padding:0; list-style:none; font-size:.92rem; }
+  .files li { padding:4px 0; border-top:1px solid #eef0f4; display:flex; justify-content:space-between; gap:8px; }
+  button.go { width:100%; padding:14px; font:inherit; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:8px; cursor:pointer; }
+  button.go:disabled { background:#c9ccd3; cursor:not-allowed; }
+  #log { margin-top:16px; font-size:.92rem; }
+  #log div { padding:8px 12px; border-radius:6px; margin-bottom:6px; }
+  #log .ok { background:#e8f5ed; color:var(--ok); }
+  #log .err { background:#fdecea; color:var(--err); }
+  #dl { display:none; margin-top:12px; text-align:center; padding:14px; border-radius:8px; background:var(--ink); color:#fff; text-decoration:none; font-weight:600; }
+  .note { color:var(--muted); font-size:.85rem; margin-top:24px; }
+  input[type=file] { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Importar Word para Excel</h1>
+  <p class="sub">Curva de saturação de TCs: envie o relatório do Transformer Tester (Word) e baixe a planilha preenchida.</p>
+
+  <section class="step">
+    <h2><span class="num">1</span> Planilha de comissionamento</h2>
+    <label class="drop" id="dropX"><input type="file" id="fileX" accept=".xlsx,.xlsm">
+      <strong>Clique para escolher</strong> ou arraste a planilha (.xlsx ou .xlsm)</label>
+    <ul class="files" id="listX"></ul>
+  </section>
+
+  <section class="step">
+    <h2><span class="num">2</span> Relatório(s) Word</h2>
+    <label class="drop" id="dropW"><input type="file" id="fileW" accept=".doc,.docx" multiple>
+      <strong>Clique para escolher</strong> ou arraste um ou mais arquivos (.doc ou .docx)</label>
+    <ul class="files" id="listW"></ul>
+  </section>
+
+  <button class="go" id="go" disabled>Gerar planilha preenchida</button>
+  <div id="log"></div>
+  <a id="dl" download>Baixar planilha preenchida</a>
+
+  <p class="note">Seus arquivos são processados no seu próprio navegador e não são enviados a nenhum servidor.
+    O TC e o enrolamento (S1-S2, S1-S3, S1-S4) são lidos do relatório; o joelho e os pontos entram na aba de saturação correspondente.</p>
+</main>
+
+<script src="lib/jszip.min.js"></script>
+<script src="core.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let xlsx = null, words = [];
+
+function setup(dropId, inputId, onFiles) {
+  const drop = $(dropId), input = $(inputId);
+  input.addEventListener('change', () => { onFiles([...input.files]); });
+  ['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', ev => onFiles([...ev.dataTransfer.files]));
+}
+function render() {
+  $('listX').innerHTML = xlsx ? `<li><span>${xlsx.name}</span></li>` : '';
+  $('listW').innerHTML = words.map(f => `<li><span>${f.name}</span></li>`).join('');
+  $('go').disabled = !(xlsx && words.length);
+}
+setup('dropX', 'fileX', fs => { const f = fs.find(f => /\.(xlsx|xlsm)$/i.test(f.name)); if (f) xlsx = f; render(); });
+setup('dropW', 'fileW', fs => { const n = fs.filter(f => /\.(docx?)$/i.test(f.name)); if (n.length) words = n; render(); });
+
+function log(kind, msg) { const d = document.createElement('div'); d.className = kind; d.textContent = msg; $('log').appendChild(d); }
+
+$('go').addEventListener('click', async () => {
+  $('log').innerHTML = ''; $('dl').style.display = 'none'; $('go').disabled = true;
+  try {
+    const wb = await ImportCore.openWorkbook(xlsx);
+    let okCount = 0;
+    for (const f of words) {
+      try { log('ok', f.name + ': ' + await ImportCore.applyReport(wb, await ImportCore.readReport(f))); okCount++; }
+      catch (e) { log('err', f.name + ': ' + e.message); }
+    }
+    if (okCount) {
+      const isM = /\.xlsm$/i.test(xlsx.name);
+      const blob = await ImportCore.saveWorkbook(wb, isM ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      const a = $('dl'); if (a.href.startsWith('blob:')) URL.revokeObjectURL(a.href);
+      a.href = URL.createObjectURL(blob);
+      a.download = xlsx.name.replace(/\.(xlsx|xlsm)$/i, '') + ' (preenchido)' + (isM ? '.xlsm' : '.xlsx');
+      a.style.display = 'block';
+    }
+  } catch (e) { log('err', 'Erro: ' + e.message); }
+  $('go').disabled = false;
+});
+</script>
+</body>
+</html>

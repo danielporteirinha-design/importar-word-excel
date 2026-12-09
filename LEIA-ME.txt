@@ -1,0 +1,16 @@
+PAGINA WEB: IMPORTAR WORD PARA EXCEL (curva de saturacao de TCs)
+
+Arquivos:
+  index.html   pagina (upload do Word + da planilha, download da planilha preenchida)
+  core.js      leitura do .doc/.docx e preenchimento da planilha
+  lib/jszip.min.js   biblioteca JSZip 3.10.1 (MIT / GPLv3)
+
+Tudo roda no navegador do usuario. Nenhum arquivo e enviado a um servidor.
+Nao precisa de macros: a pagina funciona com a planilha .xlsx ou .xlsm.
+
+COMO PUBLICAR DE GRACA (escolha um):
+  1. Netlify Drop: acesse app.netlify.com/drop e arraste a pasta "Site". Recebe um link na hora.
+  2. GitHub Pages: crie um repositorio, envie estes arquivos e ative Settings > Pages.
+  3. Cloudflare Pages: Workers & Pages > Create > Pages > Upload assets.
+
+STATUS: ainda NAO testado de ponta a ponta com os arquivos reais (ver mensagem do assistente).
