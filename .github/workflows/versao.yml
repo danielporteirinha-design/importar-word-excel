@@ -1,0 +1,32 @@
+name: Atualizar versao
+
+# A cada envio (commit) feito na branch main, gera o version.json
+# com o numero da versao e faz um commit automatico com ele.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'version.json'
+
+permissions:
+  contents: write
+
+jobs:
+  versao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gerar version.json
+        run: |
+          DATA=$(TZ=America/Sao_Paulo date +'%d/%m/%Y %H:%M')
+          echo "{\"version\":\"1.0.${{ github.run_number }}\",\"date\":\"$DATA\",\"commit\":\"${GITHUB_SHA::7}\"}" > version.json
+          cat version.json
+
+      - name: Commit automatico
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "Atualiza versao [automatico]" || exit 0
+          git push
