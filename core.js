@@ -236,8 +236,11 @@
 
   async function saveWorkbook(wb, mime) {
     const ser = new XMLSerializer();
-    for (const [p, doc] of Object.entries(wb.docs))
-      wb.zip.file(p, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + ser.serializeToString(doc));
+    for (const [p, doc] of Object.entries(wb.docs)) {
+      // alguns navegadores ja incluem a declaracao <?xml ...?>; remove todas e escreve uma so
+      const body = ser.serializeToString(doc).replace(/^(\s*<\?xml[^>]*\?>\s*)+/, '');
+      wb.zip.file(p, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + body);
+    }
     return wb.zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: mime });
   }
 
