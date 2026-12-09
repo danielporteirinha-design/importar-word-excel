@@ -6,99 +6,204 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Importar Word para Excel - Curva de Saturação de TCs</title>
 <style>
-  :root { --ink:#1d2433; --muted:#5b6475; --line:#d9dde5; --accent:#c4501b; --bg:#f6f7f9; --ok:#1c7c45; --err:#b3261e; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
-  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { font-size: 1.6rem; margin: 0 0 4px; }
-  .sub { color: var(--muted); margin: 0 0 28px; }
-  .step { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
-  .step h2 { font-size:1rem; margin:0 0 10px; display:flex; gap:10px; align-items:center; }
-  .num { background:var(--accent); color:#fff; width:26px; height:26px; border-radius:50%; display:inline-grid; place-items:center; font-size:.85rem; flex:none; }
-  .drop { border:2px dashed var(--line); border-radius:8px; padding:20px; text-align:center; color:var(--muted); cursor:pointer; transition:.15s; }
-  .drop:hover, .drop.over { border-color:var(--accent); background:#fff6f1; color:var(--ink); }
-  .drop strong { color:var(--ink); }
-  .files { margin:10px 0 0; padding:0; list-style:none; font-size:.92rem; }
-  .files li { padding:4px 0; border-top:1px solid #eef0f4; display:flex; justify-content:space-between; gap:8px; }
-  button.go { width:100%; padding:14px; font:inherit; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:8px; cursor:pointer; }
-  button.go:disabled { background:#c9ccd3; cursor:not-allowed; }
-  #log { margin-top:16px; font-size:.92rem; }
-  #log div { padding:8px 12px; border-radius:6px; margin-bottom:6px; }
-  #log .ok { background:#e8f5ed; color:var(--ok); }
-  #log .err { background:#fdecea; color:var(--err); }
-  #dl { display:none; margin-top:12px; text-align:center; padding:14px; border-radius:8px; background:var(--ink); color:#fff; text-decoration:none; font-weight:600; }
-  .note { color:var(--muted); font-size:.85rem; margin-top:24px; }
+  :root {
+    --bg:#fbf6ec; --card:#ffffff; --ink:#3a2a1b; --muted:#7a6a58; --line:#eadfcc;
+    --accent:#c26a12; --accent-dark:#9f5309; --accent-soft:#fdf0dc;
+    --ok:#1f7a46; --ok-soft:#e6f4ec; --err:#b3261e; --err-soft:#fdecea;
+    --shadow:0 1px 2px rgba(58,42,27,.06), 0 8px 24px rgba(58,42,27,.06);
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; font:16px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+
+  header { background:linear-gradient(135deg,#3a2a1b 0%,#5a3d22 100%); color:#fff; padding:40px 20px 76px; }
+  .wrap { max-width:760px; margin:0 auto; }
+  .brand { display:flex; align-items:center; gap:14px; }
+  .logo { width:52px; height:52px; border-radius:14px; background:var(--accent); display:grid; place-items:center; flex:none; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+  .logo svg { width:28px; height:28px; stroke:#fff; }
+  header h1 { font-size:1.65rem; line-height:1.2; margin:0; font-weight:700; letter-spacing:-.01em; }
+  header p { margin:6px 0 0; color:#e9dcc7; font-size:.98rem; }
+
+  main { max-width:760px; margin:-44px auto 0; padding:0 20px 56px; }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; margin-bottom:16px; box-shadow:var(--shadow); transition:border-color .2s; }
+  .card.done { border-color:#b9dcc7; }
+  .card-head { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+  .badge { width:30px; height:30px; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; font-size:.9rem; display:grid; place-items:center; flex:none; transition:background .2s; }
+  .card.done .badge { background:var(--ok); }
+  .card-head h2 { font-size:1.05rem; margin:0; font-weight:650; }
+  .card-head small { display:block; color:var(--muted); font-weight:400; font-size:.85rem; }
+
+  .drop { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; border:2px dashed #dccbad; border-radius:12px; padding:26px 16px; cursor:pointer; background:#fffdf9; color:var(--muted); transition:.15s; }
+  .drop:hover, .drop.over { border-color:var(--accent); background:var(--accent-soft); color:var(--ink); }
+  .drop svg { width:34px; height:34px; stroke:var(--accent); }
+  .drop b { color:var(--accent-dark); }
+  .drop span { font-size:.88rem; }
   input[type=file] { display:none; }
+
+  .chips { list-style:none; margin:12px 0 0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .chip { display:flex; align-items:center; gap:10px; padding:9px 12px; background:var(--ok-soft); border-radius:9px; font-size:.92rem; color:#16532f; }
+  .chip svg { width:18px; height:18px; stroke:var(--ok); flex:none; }
+  .chip .name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chip .size { color:#5d8a71; font-size:.8rem; }
+
+  .go { width:100%; display:flex; align-items:center; justify-content:center; gap:10px; padding:16px; font:inherit; font-weight:650; font-size:1.05rem; color:#fff; background:var(--accent); border:0; border-radius:12px; cursor:pointer; box-shadow:0 4px 14px rgba(194,106,18,.35); transition:.15s; }
+  .go:hover:not(:disabled) { background:var(--accent-dark); transform:translateY(-1px); }
+  .go:disabled { background:#d9cfbf; box-shadow:none; cursor:not-allowed; }
+  .go svg { width:20px; height:20px; stroke:#fff; }
+  .spin { animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  #log { margin-top:16px; display:flex; flex-direction:column; gap:8px; }
+  #log .item { display:flex; gap:10px; padding:12px 14px; border-radius:10px; font-size:.92rem; }
+  #log .item svg { width:20px; height:20px; flex:none; margin-top:1px; }
+  #log .ok { background:var(--ok-soft); color:#16532f; } #log .ok svg { stroke:var(--ok); }
+  #log .err { background:var(--err-soft); color:#8c1d18; } #log .err svg { stroke:var(--err); }
+  #log b { display:block; }
+
+  #dl { display:none; align-items:center; justify-content:center; gap:10px; margin-top:12px; padding:16px; border-radius:12px; background:var(--ok); color:#fff; text-decoration:none; font-weight:650; font-size:1.05rem; box-shadow:0 4px 14px rgba(31,122,70,.3); }
+  #dl:hover { background:#17623a; }
+  #dl svg { width:20px; height:20px; stroke:#fff; }
+
+  details { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:6px 22px; margin-top:24px; box-shadow:var(--shadow); }
+  summary { cursor:pointer; padding:14px 0; font-weight:650; list-style:none; display:flex; justify-content:space-between; }
+  summary::after { content:"+"; color:var(--accent); font-size:1.3rem; line-height:1; }
+  details[open] summary::after { content:"–"; }
+  details p { margin:0 0 12px; color:var(--muted); font-size:.92rem; }
+  table { border-collapse:collapse; width:100%; font-size:.88rem; margin-bottom:16px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); }
+  th { background:var(--accent-soft); font-weight:650; }
+
+  footer { max-width:760px; margin:0 auto; padding:0 20px 40px; color:var(--muted); font-size:.85rem; display:flex; gap:10px; }
+  footer svg { width:18px; height:18px; stroke:var(--ok); flex:none; margin-top:2px; }
+
+  @media (max-width:520px) { header h1 { font-size:1.35rem; } .card { padding:18px; } }
 </style>
 </head>
 <body>
+
+<header>
+  <div class="wrap brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
+    </div>
+    <div>
+      <h1>Importar Word para Excel</h1>
+      <p>Curva de saturação de TCs: envie o relatório do Transformer Tester e receba a planilha preenchida.</p>
+    </div>
+  </div>
+</header>
+
 <main>
-  <h1>Importar Word para Excel</h1>
-  <p class="sub">Curva de saturação de TCs: envie o relatório do Transformer Tester (Word) e baixe a planilha preenchida.</p>
-
-  <section class="step">
-    <h2><span class="num">1</span> Planilha de comissionamento</h2>
-    <label class="drop" id="dropX"><input type="file" id="fileX" accept=".xlsx,.xlsm">
-      <strong>Clique para escolher</strong> ou arraste a planilha (.xlsx ou .xlsm)</label>
-    <ul class="files" id="listX"></ul>
+  <section class="card" id="cardX">
+    <div class="card-head"><div class="badge">1</div><h2>Planilha de comissionamento<small>Arquivo .xlsx ou .xlsm</small></h2></div>
+    <label class="drop" id="dropX">
+      <input type="file" id="fileX" accept=".xlsx,.xlsm">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+      <div><b>Clique para escolher</b> ou arraste a planilha aqui</div>
+    </label>
+    <ul class="chips" id="listX"></ul>
   </section>
 
-  <section class="step">
-    <h2><span class="num">2</span> Relatório(s) Word</h2>
-    <label class="drop" id="dropW"><input type="file" id="fileW" accept=".doc,.docx" multiple>
-      <strong>Clique para escolher</strong> ou arraste um ou mais arquivos (.doc ou .docx)</label>
-    <ul class="files" id="listW"></ul>
+  <section class="card" id="cardW">
+    <div class="card-head"><div class="badge">2</div><h2>Relatório(s) Word<small>Um ou vários arquivos .doc ou .docx</small></h2></div>
+    <label class="drop" id="dropW">
+      <input type="file" id="fileW" accept=".doc,.docx" multiple>
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+      <div><b>Clique para escolher</b> ou arraste os relatórios aqui</div>
+      <span>Dica: segure Ctrl para selecionar vários</span>
+    </label>
+    <ul class="chips" id="listW"></ul>
   </section>
 
-  <button class="go" id="go" disabled>Gerar planilha preenchida</button>
-  <div id="log"></div>
-  <a id="dl" download>Baixar planilha preenchida</a>
+  <section class="card">
+    <div class="card-head"><div class="badge">3</div><h2>Gerar planilha<small>O resultado fica pronto para baixar</small></h2></div>
+    <button class="go" id="go" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="goIcon"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+      <span id="goText">Gerar planilha preenchida</span>
+    </button>
+    <div id="log"></div>
+    <a id="dl" download>
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+      <span id="dlText">Baixar planilha preenchida</span>
+    </a>
+  </section>
 
-  <p class="note">Seus arquivos são processados no seu próprio navegador e não são enviados a nenhum servidor.
-    O TC e o enrolamento (S1-S2, S1-S3, S1-S4) são lidos do relatório; o joelho e os pontos entram na aba de saturação correspondente.</p>
+  <details>
+    <summary>Como funciona</summary>
+    <p>O programa lê no relatório o <b>TC</b> (campo "CT NO.", por exemplo TC3FA = TC3) e o <b>enrolamento</b> (campo "Winding No", por exemplo 1S1-1S2 = S1-S2). Depois grava o joelho (linha 15) e os pontos (linhas 16 em diante) no bloco do TC, na aba de saturação.</p>
+    <table>
+      <tr><th>Enrolamento</th><th>1º bloco de TC</th><th>2º bloco</th><th>3º bloco</th></tr>
+      <tr><td>S1-S2</td><td>B e C</td><td>H e I</td><td>P e Q</td></tr>
+      <tr><td>S1-S3</td><td>D e E</td><td>J e K</td><td>R e S</td></tr>
+      <tr><td>S1-S4</td><td>F e G</td><td>L e M</td><td>T e U</td></tr>
+    </table>
+    <p>O TC do relatório precisa aparecer no cabeçalho de algum bloco das abas de saturação. Importar o mesmo relatório duas vezes apenas sobrescreve os mesmos valores.</p>
+  </details>
 </main>
+
+<footer>
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+  <div>Seus arquivos são processados no seu próprio navegador e não são enviados a nenhum servidor.</div>
+</footer>
 
 <script src="lib/jszip.min.js"></script>
 <script src="core.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let xlsx = null, words = [];
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+const WARN = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>';
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kb = n => n > 1048576 ? (n/1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n/1024)) + ' KB';
 
 function setup(dropId, inputId, onFiles) {
   const drop = $(dropId), input = $(inputId);
-  input.addEventListener('change', () => { onFiles([...input.files]); });
+  input.addEventListener('change', () => { onFiles([...input.files]); input.value = ''; });
   ['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
   ['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
   drop.addEventListener('drop', ev => onFiles([...ev.dataTransfer.files]));
 }
+const chip = f => `<li class="chip">${CHECK}<span class="name">${esc(f.name)}</span><span class="size">${kb(f.size)}</span></li>`;
 function render() {
-  $('listX').innerHTML = xlsx ? `<li><span>${xlsx.name}</span></li>` : '';
-  $('listW').innerHTML = words.map(f => `<li><span>${f.name}</span></li>`).join('');
+  $('listX').innerHTML = xlsx ? chip(xlsx) : '';
+  $('listW').innerHTML = words.map(chip).join('');
+  $('cardX').classList.toggle('done', !!xlsx);
+  $('cardW').classList.toggle('done', words.length > 0);
   $('go').disabled = !(xlsx && words.length);
 }
 setup('dropX', 'fileX', fs => { const f = fs.find(f => /\.(xlsx|xlsm)$/i.test(f.name)); if (f) xlsx = f; render(); });
-setup('dropW', 'fileW', fs => { const n = fs.filter(f => /\.(docx?)$/i.test(f.name)); if (n.length) words = n; render(); });
+setup('dropW', 'fileW', fs => { const n = fs.filter(f => /\.docx?$/i.test(f.name)); if (n.length) words = n; render(); });
 
-function log(kind, msg) { const d = document.createElement('div'); d.className = kind; d.textContent = msg; $('log').appendChild(d); }
+function log(kind, title, msg) {
+  const d = document.createElement('div'); d.className = 'item ' + kind;
+  d.innerHTML = (kind === 'ok' ? CHECK : WARN) + '<div><b>' + esc(title) + '</b>' + esc(msg) + '</div>';
+  $('log').appendChild(d);
+}
 
 $('go').addEventListener('click', async () => {
   $('log').innerHTML = ''; $('dl').style.display = 'none'; $('go').disabled = true;
+  $('goText').textContent = 'Processando...';
+  $('goIcon').innerHTML = '<path d="M21 12a9 9 0 1 1-6.2-8.55"/>'; $('goIcon').classList.add('spin');
   try {
     const wb = await ImportCore.openWorkbook(xlsx);
     let okCount = 0;
     for (const f of words) {
-      try { log('ok', f.name + ': ' + await ImportCore.applyReport(wb, await ImportCore.readReport(f))); okCount++; }
-      catch (e) { log('err', f.name + ': ' + e.message); }
+      try { log('ok', f.name, await ImportCore.applyReport(wb, await ImportCore.readReport(f))); okCount++; }
+      catch (e) { log('err', f.name, e.message); }
     }
     if (okCount) {
       const isM = /\.xlsm$/i.test(xlsx.name);
       const blob = await ImportCore.saveWorkbook(wb, isM ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       const a = $('dl'); if (a.href.startsWith('blob:')) URL.revokeObjectURL(a.href);
       a.href = URL.createObjectURL(blob);
-      a.download = xlsx.name.replace(/\.(xlsx|xlsm)$/i, '') + ' (preenchido)' + (isM ? '.xlsm' : '.xlsx');
-      a.style.display = 'block';
+      const name = xlsx.name.replace(/\.(xlsx|xlsm)$/i, '') + ' (preenchido)' + (isM ? '.xlsm' : '.xlsx');
+      a.download = name; $('dlText').textContent = 'Baixar ' + name;
+      a.style.display = 'flex';
     }
-  } catch (e) { log('err', 'Erro: ' + e.message); }
+  } catch (e) { log('err', 'Erro', e.message); }
+  $('goText').textContent = 'Gerar planilha preenchida';
+  $('goIcon').classList.remove('spin'); $('goIcon').innerHTML = '<path d="M5 12h14"/><path d="M12 5l7 7-7 7"/>';
   $('go').disabled = false;
 });
 </script>
