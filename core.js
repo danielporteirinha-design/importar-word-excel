@@ -234,6 +234,23 @@
     throw new Error(`TC${rep.tc} nao encontrado nos cabecalhos das abas de saturacao da planilha.`);
   }
 
+  /* Regra: a planilha baixada sai sempre desprotegida (sem protecao de planilha,
+     de estrutura da pasta de trabalho nem "somente leitura recomendado"). */
+  const PROT = [
+    /<sheetProtection\b[^>]*?(?:\/>|>[\s\S]*?<\/sheetProtection>)/g,
+    /<workbookProtection\b[^>]*?(?:\/>|>[\s\S]*?<\/workbookProtection>)/g,
+    /<fileSharing\b[^>]*?(?:\/>|>[\s\S]*?<\/fileSharing>)/g,
+    /<protectedRanges\b[^>]*?(?:\/>|>[\s\S]*?<\/protectedRanges>)/g
+  ];
+  function stripProtection(xml) { return PROT.reduce((s, re) => s.replace(re, ''), xml); }
+  async function unprotect(zip) {
+    const paths = Object.keys(zip.files).filter(p => p === 'xl/workbook.xml' || /^xl\/(worksheets|chartsheets)\/[^/]+\.xml$/.test(p));
+    for (const p of paths) {
+      const s = await zip.file(p).async('string'), t = stripProtection(s);
+      if (t !== s) zip.file(p, t);
+    }
+  }
+
   async function saveWorkbook(wb, mime) {
     const ser = new XMLSerializer();
     for (const [p, doc] of Object.entries(wb.docs)) {
@@ -241,8 +258,9 @@
       const body = ser.serializeToString(doc).replace(/^(\s*<\?xml[^>]*\?>\s*)+/, '');
       wb.zip.file(p, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + body);
     }
+    await unprotect(wb.zip);
     return wb.zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: mime });
   }
 
-  global.ImportCore = { readReport, openWorkbook, applyReport, saveWorkbook, _docText: docText, _tokensFromText: tokensFromText, _parseReport: parseReport };
+  global.ImportCore = { readReport, openWorkbook, applyReport, saveWorkbook, _docText: docText, _tokensFromText: tokensFromText, _parseReport: parseReport, _stripProtection: stripProtection };
 })(window);

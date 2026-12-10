@@ -127,6 +127,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
       <span id="dlText">Baixar planilha preenchida</span>
     </a>
+    <p id="hint" style="display:none; margin:12px 0 0; padding:12px 14px; border-radius:10px; background:var(--accent-soft); font-size:.9rem;">
+      A planilha baixada vem <b>desprotegida</b>. Se o Excel abrir com a faixa amarela
+      <b>"MODO DE EXIBIÇÃO PROTEGIDO"</b>, clique em <b>Habilitar Edição</b>: é um aviso padrão do Windows para arquivos baixados da internet.
+    </p>
   </section>
 
   <details>
@@ -192,7 +196,7 @@ function log(kind, title, msg) {
 }
 
 $('go').addEventListener('click', async () => {
-  $('log').innerHTML = ''; $('dl').style.display = 'none'; $('go').disabled = true;
+  $('log').innerHTML = ''; $('dl').style.display = 'none'; $('hint').style.display = 'none'; $('go').disabled = true;
   $('goText').textContent = 'Processando...';
   $('goIcon').innerHTML = '<path d="M21 12a9 9 0 1 1-6.2-8.55"/>'; $('goIcon').classList.add('spin');
   try {
@@ -209,7 +213,7 @@ $('go').addEventListener('click', async () => {
       a.href = URL.createObjectURL(blob);
       const name = xlsx.name.replace(/\.(xlsx|xlsm)$/i, '') + ' (preenchido)' + (isM ? '.xlsm' : '.xlsx');
       a.download = name; $('dlText').textContent = 'Baixar ' + name;
-      a.style.display = 'flex';
+      a.style.display = 'flex'; $('hint').style.display = 'block';
     }
   } catch (e) { log('err', 'Erro', e.message); }
   $('goText').textContent = 'Gerar planilha preenchida';
